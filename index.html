@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datadog Illustration Prompt Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── Datadog brand palette ───────────────────────────────────────────
+     Primary purple  : #632CA6
+     Purple hover    : #4f2085
+     Purple tint     : #F3EEFF
+     Purple mid tint : #E6D9F7
+     Page background : #F7F7FA
+     Card background : #FFFFFF
+     Border          : #DDDDE5
+     Text primary    : #1D1F2B
+     Text secondary  : #6B7080
+     Orange accent   : #E05C00
+     Green success   : #00A35C
+  ──────────────────────────────────────────────────────────────────── */
+
+  body {
+    font-family: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #F7F7FA;
+    color: #1D1F2B;
+    min-height: 100vh;
+    padding: 36px 16px;
+  }
+
+  .container { max-width: 780px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    background: #632CA6;
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    right: -40px; top: -40px;
+    width: 200px; height: 200px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 50%;
+  }
+  .header h1 { font-size: 21px; font-weight: 700; color: #fff; margin-bottom: 5px; letter-spacing: -0.01em; }
+  .header p { font-size: 13px; color: rgba(255,255,255,0.72); }
+
+  /* Section label */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #632CA6;
+    margin-bottom: 14px;
+  }
+
+  /* Question cards */
+  .questions { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+
+  .q-card {
+    background: #FFFFFF;
+    border: 1px solid #DDDDE5;
+    border-radius: 10px;
+    padding: 18px 20px;
+    transition: border-color 0.18s, box-shadow 0.18s;
+  }
+  .q-card:focus-within {
+    border-color: #632CA6;
+    box-shadow: 0 0 0 3px rgba(99,44,166,0.1);
+  }
+
+  .q-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+
+  .q-number {
+    width: 26px; height: 26px; min-width: 26px;
+    background: #632CA6;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+  }
+
+  .q-title { font-size: 14px; font-weight: 600; color: #1D1F2B; line-height: 1.4; }
+  .q-desc { font-size: 12px; color: #6B7080; margin-top: 2px; line-height: 1.5; }
+
+  .q-examples {
+    font-size: 11.5px;
+    color: #4f2085;
+    margin-bottom: 10px;
+    padding: 8px 11px;
+    background: #F3EEFF;
+    border-radius: 7px;
+    line-height: 1.65;
+  }
+  .q-examples strong { color: #632CA6; font-weight: 700; }
+
+  input[type="text"], textarea {
+    width: 100%;
+    background: #FAFAFA;
+    border: 1px solid #DDDDE5;
+    border-radius: 7px;
+    padding: 10px 13px;
+    font-size: 13px;
+    color: #1D1F2B;
+    outline: none;
+    transition: border-color 0.18s, box-shadow 0.18s;
+    font-family: inherit;
+    resize: vertical;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: #632CA6;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(99,44,166,0.1);
+  }
+  input::placeholder, textarea::placeholder { color: #ADADBE; }
+
+  .optional-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    background: #E6D9F7;
+    color: #632CA6;
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* Generate button */
+  .generate-btn {
+    width: 100%;
+    padding: 14px;
+    background: #632CA6;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.1s;
+    margin-bottom: 28px;
+    letter-spacing: 0.01em;
+  }
+  .generate-btn:hover { background: #4f2085; }
+  .generate-btn:active { transform: scale(0.99); }
+
+  /* Output */
+  .output-section { display: none; }
+  .output-section.visible { display: block; }
+
+  .output-card {
+    background: #fff;
+    border: 1px solid #DDDDE5;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+
+  .output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 18px;
+    background: #F3EEFF;
+    border-bottom: 1px solid #E6D9F7;
+  }
+  .output-header span { font-size: 13px; font-weight: 600; color: #632CA6; }
+
+  .copy-btn {
+    background: #632CA6;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+  .copy-btn:hover { background: #4f2085; }
+  .copy-btn.copied { background: #00A35C; }
+
+  .output-text {
+    padding: 18px;
+    font-size: 13px;
+    line-height: 1.78;
+    color: #2D2F3E;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 420px;
+    overflow-y: auto;
+    background: #fff;
+  }
+
+  /* Rules preview */
+  .rules-card {
+    background: #fff;
+    border: 1px solid #DDDDE5;
+    border-left: 3px solid #00A35C;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .rules-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #00A35C; margin-bottom: 10px;
+  }
+  .rules-list { display: flex; flex-direction: column; gap: 5px; }
+  .rule-item { font-size: 12px; color: #3D4152; display: flex; gap: 8px; line-height: 1.55; }
+  .rule-num { color: #00A35C; font-weight: 700; min-width: 18px; }
+
+  /* Reset */
+  .reset-btn {
+    background: #fff;
+    border: 1px solid #DDDDE5;
+    color: #6B7080;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.18s, color 0.18s, background 0.18s;
+    width: 100%;
+    font-family: inherit;
+  }
+  .reset-btn:hover { border-color: #632CA6; color: #632CA6; background: #F3EEFF; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Datadog Illustration Prompt Generator</h1>
+    <p>Answer 4 questions · Get a ready-to-paste Gemini prompt · Copy and go</p>
+  </div>
+
+  <!-- Questions -->
+  <p class="section-label">Step 1 — Describe your scene</p>
+  <div class="questions">
+
+    <div class="q-card">
+      <div class="q-header">
+        <div class="q-number">1</div>
+        <div>
+          <div class="q-title">What is the main subject?</div>
+          <div class="q-desc">An animal, vehicle, or object that represents your tech concept.</div>
+        </div>
+      </div>
+      <div class="q-examples"><strong>e.g.</strong> owls · cargo ships · bees · a telescope · squirrels · fish · drones · sea lions · a meerkat</div>
+      <input type="text" id="subject" placeholder="e.g. owls" />
+    </div>
+
+    <div class="q-card">
+      <div class="q-header">
+        <div class="q-number">2</div>
+        <div>
+          <div class="q-title">What is it doing?</div>
+          <div class="q-desc">The action that maps to your technical concept. This is the metaphor.</div>
+        </div>
+      </div>
+      <div class="q-examples"><strong>e.g.</strong> guarding a nest of glowing eggs · being loaded with orange containers by tall cranes · building a honeycomb · scanning the night sky · sorting acorns into two feeders · slipping through glowing gates</div>
+      <textarea id="action" rows="2" placeholder="e.g. perched on glowing branches, each wearing a warning badge on its chest"></textarea>
+    </div>
+
+    <div class="q-card">
+      <div class="q-header">
+        <div class="q-number">3</div>
+        <div>
+          <div class="q-title">What is the background / setting?</div>
+          <div class="q-desc">One or two words is enough. The style rules handle the rest.</div>
+        </div>
+      </div>
+      <div class="q-examples"><strong>e.g.</strong> dark indigo forest · open ocean · savanna at sunset · deep underwater · snowy field · night sky with stars · vivid cyan sky</div>
+      <input type="text" id="setting" placeholder="e.g. dark indigo forest" />
+    </div>
+
+    <div class="q-card">
+      <div class="q-header">
+        <div class="q-number" style="background:#ADADBE;">4</div>
+        <div>
+          <div class="q-title">Any logos or tech icons? <span class="optional-badge">Optional</span></div>
+          <div class="q-desc">A product logo, tech symbol, or small UI element embedded in the scene. Leave blank if none.</div>
+        </div>
+      </div>
+      <div class="q-examples"><strong>e.g.</strong> a Kubernetes helm-wheel logo on the ship hull · a small dashboard screen showing a bar chart · a warning triangle badge on each owl · the Datadog logo on a postage stamp</div>
+      <input type="text" id="logo" placeholder="Leave blank if none" />
+    </div>
+
+  </div>
+
+  <!-- Generate -->
+  <button class="generate-btn" onclick="generate()">🐶 Generate Prompt</button>
+
+  <!-- Output -->
+  <div class="output-section" id="outputSection">
+
+    <p class="section-label">Step 2 — Copy your prompt</p>
+
+    <div class="output-card">
+      <div class="output-header">
+        <span>Ready-to-paste Gemini Prompt</span>
+        <button class="copy-btn" id="copyBtn" onclick="copyPrompt()">Copy</button>
+      </div>
+      <div class="output-text" id="outputText"></div>
+    </div>
+
+    <button class="reset-btn" onclick="reset()">← Start over</button>
+  </div>
+
+  <!-- Style rules — always visible -->
+  <p class="section-label" style="margin-top:32px;">Style rules — baked into every prompt</p>
+  <div class="rules-card">
+    <div class="rules-list">
+      <div class="rule-item"><span class="rule-num">1.</span><span>No photorealism — everything is flat, clean, and vector-like with zero texture or noise.</span></div>
+      <div class="rule-item"><span class="rule-num">2.</span><span>Gradients are essential — objects use 2–3 color gradient fills, never flat single colors.</span></div>
+      <div class="rule-item"><span class="rule-num">3.</span><span>Depth through layers — foreground elements are large and detailed; background elements are small, desaturated silhouettes.</span></div>
+      <div class="rule-item"><span class="rule-num">4.</span><span>Bold outlines are rare — shapes are defined by color contrast, not strokes.</span></div>
+      <div class="rule-item"><span class="rule-num">5.</span><span>Tech logos/symbols appear subtly embedded in scenes.</span></div>
+      <div class="rule-item"><span class="rule-num">6.</span><span>Wide cinematic crop — landscape/banner ratio (~16:9 or wider).</span></div>
+      <div class="rule-item"><span class="rule-num">7.</span><span>Consistent lighting — a single implied light source, often from the center or upper-center, not visible in the image.</span></div>
+      <div class="rule-item"><span class="rule-num">8.</span><span>No text or typography in the illustration.</span></div>
+      <div class="rule-item"><span class="rule-num">9.</span><span>No white space — the background fills the entire image.</span></div>
+      <div class="rule-item"><span class="rule-num">10.</span><span>No man-made structures unless they are the subject of the illustration.</span></div>
+      <div class="rule-item"><span class="rule-num">11.</span><span>No people or human figures in the illustration.</span></div>
+      <div class="rule-item"><span class="rule-num">12.</span><span>At least 20% contrast between the primary subject and the background behind it.</span></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STYLE_RULES = "The image should follow these rules: 1. No photorealism — everything is flat, clean, and vector-like with zero texture or noise. 2. Gradients are essential — objects use 2–3 color gradient fills, never flat single colors. 3. Depth through layers — foreground elements are large and detailed; background elements are small, desaturated silhouettes. 4. Bold outlines are rare — shapes are defined by color contrast, not strokes. 5. Tech logos/symbols appear subtly embedded in scenes. 6. Wide cinematic crop — all images are landscape/banner ratio (~16:9 or wider). 7. Consistent lighting — a single implied light source, often from the center or upper-center, not visible in the image. 8. No text or typography in the illustration. 9. No white space — the background fills the entire image. 10. No man-made structures unless they are the subject of the illustration. 11. No people or human figures in the illustration. 12. At least 20% contrast between the primary subject and the background behind it.";
+
+function detectPlural(subject) {
+  const s = subject.toLowerCase().trim();
+
+  // Explicit singular starters
+  if (/^(a |an |one |a single |the single |single )/.test(s)) return false;
+
+  // Explicit plural starters or quantity words
+  if (/^(two |three |four |five |six |seven |eight |nine |ten |several |multiple |a group of|a fleet of|a pair of|a pack of|a flock of|a swarm of|a cluster of|a collection of)/.test(s)) return true;
+
+  // Ends in a plural-sounding 's' (but not 'ss', 'us', 'is', 'as')
+  if (/(?<![siu])s$/.test(s)) return true;
+
+  // Default: treat as singular
+  return false;
+}
+
+function generate() {
+  const subject = document.getElementById("subject").value.trim();
+  const action  = document.getElementById("action").value.trim();
+  const setting = document.getElementById("setting").value.trim();
+  const logo    = document.getElementById("logo").value.trim();
+
+  if (!subject || !action || !setting) {
+    alert("Please fill in at least the first three fields (subject, action, and setting).");
+    return;
+  }
+
+  const plural = detectPlural(subject);
+
+  const dominant  = plural ? "dominant elements" : "dominant element";
+  const pronoun   = plural ? "their" : "its";
+  const surface   = plural ? "upper surfaces and slightly darker on their undersides" : "upper surface and slightly darker on its underside";
+  const contrastRef = plural ? "subjects" : "subject";
+  const logoSentence = logo ? ` ${logo}.` : "";
+
+  const prompt =
+`A ${subject} ${action}. The ${subject} should be the ${dominant} in the image, taking up at least 65% of the image. The ${subject} should be rendered in natural colors, simplified into clean flat vector forms with smooth gradient fills — no photorealistic texture or detail.${logoSentence}
+
+The background is a ${setting} scene. The sky or environment fills the entire image with a rich color gradient — no white space. Soft silhouettes of natural shapes (clouds, hills, trees, or waves) fill the background at a smaller scale to create depth.
+
+The light source is implied from the upper center of the image and should not be visible. The ${contrastRef} should be noticeably brighter on ${pronoun} ${surface}.
+
+No man-made structures in the background unless they are the subject. No text or labels in the illustration. At least 20% contrast between the ${contrastRef} and the background directly behind ${plural ? "them" : "it"}.
+
+${STYLE_RULES}`;
+
+  document.getElementById("outputText").textContent = prompt;
+  document.getElementById("outputSection").classList.add("visible");
+
+  // Scroll to output
+  setTimeout(() => {
+    document.getElementById("outputSection").scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 100);
+}
+
+function copyPrompt() {
+  const text = document.getElementById("outputText").textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById("copyBtn");
+    btn.textContent = "Copied ✓";
+    btn.classList.add("copied");
+    setTimeout(() => {
+      btn.textContent = "Copy";
+      btn.classList.remove("copied");
+    }, 2500);
+  });
+}
+
+function reset() {
+  document.getElementById("subject").value = "";
+  document.getElementById("action").value = "";
+  document.getElementById("setting").value = "";
+  document.getElementById("logo").value = "";
+  document.getElementById("outputSection").classList.remove("visible");
+  document.getElementById("outputText").textContent = "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// Allow Enter key on single-line inputs to generate
+["subject","setting","logo"].forEach(id => {
+  document.getElementById(id).addEventListener("keydown", e => {
+    if (e.key === "Enter") generate();
+  });
+});
+</script>
+</body>
+</html>
